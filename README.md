@@ -26,6 +26,24 @@
     pip install -r requirements.txt
     ```
 
+## Gemini API 키 설정
+
+로컬에서 프로젝트 루트에 `.streamlit/secrets.toml`을 만들고 다음 형식으로 설정합니다. Streamlit Community Cloud에서는 앱의 **Settings → Secrets**에 같은 TOML을 입력합니다.
+
+```toml
+GEMINI_API_KEY = "여기에_새_키_입력"
+```
+
+WSL/Bash에서는 앱을 실행할 셸에서 키를 숨김 입력해 환경변수로 전달할 수도 있습니다.
+
+```bash
+read -rsp 'Gemini API 키: ' GEMINI_API_KEY
+printf '\n'
+export GEMINI_API_KEY
+```
+
+`.streamlit/secrets.toml`과 실제 키를 Git에 커밋하지 마세요.
+
 ## 실행 방법
 
 ```bash

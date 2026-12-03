@@ -1,9 +1,11 @@
 from GoogleNews import GoogleNews
 import yfinance as yf
 import datetime
+import os
 import pandas as pd
-import google.generativeai as genai
+from google import genai
 import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 
 def get_market_news(keyword: str = "Stock Market OR Economy OR Fed", period: str = "1d", max_results: int = 10) -> pd.DataFrame:
     """Google News 스크래핑"""
@@ -23,18 +25,25 @@ def get_market_news(keyword: str = "Stock Market OR Economy OR Fed", period: str
         print(f"News error: {e}")
         return pd.DataFrame()
 
+def get_configured_gemini_api_key() -> str | None:
+    api_key = os.getenv("GEMINI_API_KEY")
+    if api_key:
+        return api_key
+    try:
+        return st.secrets.get("GEMINI_API_KEY")
+    except StreamlitSecretNotFoundError:
+        return None
+
+
 def analyze_sentiment_with_ai(news_list: list) -> dict:
     """
     [보고서 기반] 월스트리트 수석 애널리스트 페르소나를 적용한 심층 분석 (한국어 출력)
     """
-    api_key = st.secrets.get("GEMINI_API_KEY") or st.session_state.get("GEMINI_API_KEY")
+    api_key = get_configured_gemini_api_key() or st.session_state.get("GEMINI_API_KEY")
     if not api_key:
         return {"score": 50, "summary": "API Key Missing", "reason": "Please set GEMINI_API_KEY"}
 
     try:
-        genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-pro')
-        
         # 프롬프트 엔지니어링 (Persona + Logic + Korean)
         prompt = f"""
         당신은 월스트리트(Wall Street)의 수석 시장 전략가(Chief Market Strategist)입니다.
@@ -65,14 +74,19 @@ def analyze_sentiment_with_ai(news_list: list) -> dict:
         }}
         """
         
-        response = model.generate_content(prompt)
+        with genai.Client(api_key=api_key) as client:
+            response = client.models.generate_content(
+                model="gemini-3.8-flash",
+                contents=prompt,
+                config={"response_mime_type": "application/json"},
+            )
         text = response.text.replace("```json", "").replace("```", "").strip()
         
         import json
         return json.loads(text)
 
-    except Exception as e:
-        return {"score": 50, "summary": f"AI 분석 오류: {str(e)}", "reason": "분석 중 문제가 발생했습니다."}
+    except Exception:
+        return {"score": 50, "summary": "AI 분석 오류", "reason": "Gemini API 설정이나 사용량을 확인하세요."}
 
 def get_fred_data() -> pd.DataFrame:
     """

@@ -17,19 +17,8 @@ st.set_page_config(
 def main():
     # 사이드바 설정
     st.sidebar.header("글로벌 설정 (Global Settings)")
-    try:
-        api_key = st.secrets.get("GEMINI_API_KEY")
-    except FileNotFoundError:
-        api_key = None
-    except Exception:
-        api_key = None
-
-    if not api_key:
-        api_key = st.sidebar.text_input("Gemini API Key 입력", type="password")
-        if api_key: 
-            # 임시로 session_state에 저장하거나 환경변수로 활용
-            st.session_state["GEMINI_API_KEY"] = api_key
-            # st.secrets["GEMINI_API_KEY"] = api_key # Caution: This depends on streamlit version if writeable
+    if not macro_news.get_configured_gemini_api_key():
+        st.sidebar.text_input("Gemini API Key 입력", type="password", key="GEMINI_API_KEY")
 
     st.sidebar.info("분석할 모듈을 선택하세요.")
     
